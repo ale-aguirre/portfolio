@@ -2,31 +2,42 @@
 
 import posthog from 'posthog-js';
 import { PostHogProvider } from 'posthog-js/react';
-import { ReactNode, Suspense, useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { LangProvider } from './context/LangContext';
-import { usePathname, useSearchParams } from 'next/navigation';
 import Lenis from 'lenis';
 
-if (typeof window !== 'undefined') {
-  posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-    api_host: '/ingest',
-    ui_host: 'https://us.posthog.com',
-    capture_pageview: false,
-    autocapture: true,
-  });
-  posthog.register({ app: 'portfolio' });
-}
-
-function PostHogPageView() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
+/**
+ * init runs inside an effect, not at module scope.
+ *
+ * At module scope this ran during hydration and the site sent nothing from
+ * production for three months: the config request went out with the right key,
+ * but no capture ever followed. Initialising from an effect is also what
+ * PostHog documents for the App Router.
+ *
+ * capture_pageview is on. It was false, which handed pageviews to a manual
+ * capture inside <Suspense> that depended on useSearchParams. Modern posthog-js
+ * tracks SPA navigation on its own, so the manual path is one failure mode with
+ * nothing to gain.
+ */
+function PostHogInit() {
   useEffect(() => {
-    if (pathname) {
-      const url = window.origin + pathname + (searchParams.toString() ? '?' + searchParams.toString() : '');
-      posthog.capture('$pageview', { $current_url: url });
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    if (!key) {
+      // Loud on purpose: silence here is what hid the outage.
+      console.warn('[posthog] NEXT_PUBLIC_POSTHOG_KEY missing, analytics disabled');
+      return;
     }
-  }, [pathname, searchParams]);
+    if (posthog.__loaded) return;
+
+    posthog.init(key, {
+      api_host: '/ingest',
+      ui_host: 'https://us.posthog.com',
+      capture_pageview: true,
+      capture_pageleave: true,
+      autocapture: true,
+    });
+    posthog.register({ app: 'portfolio' });
+  }, []);
 
   return null;
 }
@@ -62,9 +73,7 @@ export function CSPostHogProvider({ children }: { children: ReactNode }) {
     <LangProvider>
       <PostHogProvider client={posthog}>
         <LenisProvider>
-          <Suspense fallback={null}>
-            <PostHogPageView />
-          </Suspense>
+          <PostHogInit />
           {children}
         </LenisProvider>
       </PostHogProvider>
