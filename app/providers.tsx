@@ -21,7 +21,11 @@ import Lenis from 'lenis';
  */
 function PostHogInit() {
   useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    // .trim() is not defensive padding. The value stored in Vercel ended in a
+    // newline, so init received a key with a trailing line break and PostHog
+    // dropped every event without an error. The site reported nothing for
+    // three months.
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
     if (!key) {
       // Loud on purpose: silence here is what hid the outage.
       console.warn('[posthog] NEXT_PUBLIC_POSTHOG_KEY missing, analytics disabled');
