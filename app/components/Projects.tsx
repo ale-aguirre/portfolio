@@ -1,376 +1,170 @@
 'use client'
-import { useRef, useState } from 'react'
-import { motion, useInView, AnimatePresence } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useInView } from 'framer-motion'
 import { usePostHog } from 'posthog-js/react'
 import { useLang } from '../context/LangContext'
-import ScrambleText from './ScrambleText'
-import CaseStudyModal from './CaseStudyModal'
-import { caseStudies } from '../data/case-studies'
-
-type Tag = 'AI Agent' | 'SaaS' | 'Browser Game' | 'Pipeline' | 'Dashboard' | 'E-commerce' | 'Landing' | 'Frontend' | 'Custom Software'
-
-const TAG_COLORS: Record<Tag, string> = {
-  'AI Agent':        '#00d9ff',
-  'SaaS':            '#a855f7',
-  'Browser Game':    '#f59e0b',
-  'Pipeline':        '#ec4899',
-  'Dashboard':       '#22c55e',
-  'E-commerce':      '#f97316',
-  'Landing':         '#6366f1',
-  'Frontend':        '#e879f9',
-  'Custom Software': '#14b8a6',
-}
-
-type Project = {
-  id: string
-  name: string
-  tag: Tag
-  stack: string[]
-  url?: string
-  year: string
-  status: 'production' | 'active dev' | 'beta' | 'demo' | 'archived'
-  image?: string
-  client?: boolean
-  /** One verifiable number. Shown above the description. */
-  metric?: string
-}
-
-const projects: Project[] = [
-  {
-    id: 'intent-gate',
-    name: 'intent-gate',
-    tag: 'AI Agent',
-    stack: ['TypeScript', 'Vitest', 'Zero deps'],
-    url: 'https://github.com/ale-aguirre/intent-gate',
-    year: '2026',
-    status: 'production',
-    metric: '25 tests, CI on Node 20 and 22',
-  },
-  {
-    id: 'job-hunter',
-    name: 'job-hunter',
-    tag: 'AI Agent',
-    stack: ['Node.js', 'Playwright', 'Claude API', 'Groq', 'SQLite'],
-    url: 'https://github.com/ale-aguirre/claude-job-hunter',
-    year: '2026',
-    status: 'active dev',
-    image: '/projects/job-hunter.jpg',
-    metric: '316 applications submitted autonomously, 248 verified',
-  },
-  {
-    id: 'cortex',
-    name: 'CORTEX',
-    tag: 'AI Agent',
-    stack: ['Next.js 16', 'Claude Agent SDK', 'Groq', 'SQLite', 'Zod'],
-    year: '2026',
-    status: 'active dev',
-    image: '/projects/cortex.jpg',
-    metric: '21k lines of TypeScript, model routing by cost',
-  },
-  {
-    id: 'forgix',
-    name: 'Forgix',
-    tag: 'Browser Game',
-    stack: ['Next.js', 'Supabase', 'Claude API', 'Phaser 3', 'Stripe'],
-    url: 'https://www.forgix.xyz/',
-    year: '2026',
-    status: 'production',
-    image: '/projects/forgix.jpg',
-    metric: '27k lines of TypeScript, live in production',
-  },
-  {
-    id: 'skuscribe',
-    name: 'SKUscribe',
-    tag: 'SaaS',
-    stack: ['Next.js', 'Prisma', 'Supabase', 'Claude API', 'Stripe'],
-    url: 'https://skuscribe.com',
-    year: '2026',
-    status: 'production',
-    metric: '37k lines, built solo end to end',
-  },
-  {
-    id: 'docunify',
-    name: 'DocUnify',
-    tag: 'Pipeline',
-    stack: ['Python', 'Flask', 'Groq', 'ChromaDB', 'Next.js'],
-    year: '2025',
-    status: 'beta',
-    image: '/projects/docunify.jpg',
-    client: true,
-    metric: 'RAG over a standards corpus, key rotation on rate limits',
-  },
-]
+import { caseStudies, moreWork } from '../data/projects'
 
 const STATUS_COLORS = {
-  'production': { bg: 'rgba(34,197,94,0.1)',   text: '#22c55e',      dot: '#22c55e' },
-  'active dev': { bg: 'rgba(0,217,255,0.08)',   text: 'var(--accent)', dot: 'var(--accent)' },
-  'beta':       { bg: 'rgba(245,158,11,0.1)',   text: '#f59e0b',      dot: '#f59e0b' },
-  'demo':       { bg: 'rgba(99,102,241,0.1)',   text: '#6366f1',      dot: '#6366f1' },
-  'archived':   { bg: 'rgba(148,163,184,0.08)', text: '#94a3b8',      dot: '#94a3b8' },
+  production: { bg: 'rgba(34,197,94,0.1)', text: '#22c55e', dot: '#22c55e' },
+  'active dev': { bg: 'rgba(0,217,255,0.08)', text: 'var(--accent)', dot: 'var(--accent)' },
+  beta: { bg: 'rgba(245,158,11,0.1)', text: '#f59e0b', dot: '#f59e0b' },
 }
 
-const ALL_TAGS = Array.from(new Set(projects.map(p => p.tag))) as Tag[]
-
-function ProjectCard({ p, index, inView }: { p: Project; index: number; inView: boolean }) {
-  const [hovered, setHovered] = useState(false)
-  const [caseOpen, setCaseOpen] = useState(false)
+function CaseCard({ id, index, inView }: { id: 'job-hunter' | 'intent-gate' | 'docunify'; index: number; inView: boolean }) {
   const posthog = usePostHog()
-  const { t, lang } = useLang()
-  const tagColor = TAG_COLORS[p.tag]
-  const statusStyle = STATUS_COLORS[p.status]
-  const tr = t.projects.items[p.id as keyof typeof t.projects.items]
-  const caseStudy = caseStudies[p.id]
+  const { t } = useLang()
+  const project = caseStudies.find(p => p.id === id)!
+  const copy = t.projects.items[id]
+  const statusStyle = STATUS_COLORS[project.status]
 
   return (
-    <motion.div
-      layout
+    <motion.article
       initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.35, delay: index * 0.05 }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.4, delay: index * 0.08 }}
       style={{
-        border: `1px solid ${hovered ? tagColor + '60' : p.tag === 'AI Agent' ? tagColor + '25' : 'var(--border)'}`,
-        borderRadius: '6px',
-        background: hovered ? tagColor + '08' : p.tag === 'AI Agent' ? tagColor + '04' : 'var(--bg-card)',
-        boxShadow: p.tag === 'AI Agent' ? `0 0 0 1px ${tagColor}15, 0 4px 24px ${tagColor}08` : 'none',
-        transition: 'border-color 0.25s, background 0.25s, box-shadow 0.25s',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        overflow: 'hidden',
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1.15fr)',
+        gap: 'clamp(1.5rem, 3vw, 2.5rem)',
+        padding: 'clamp(1.5rem, 3vw, 2.25rem) 0',
+        borderBottom: '1px solid var(--border)',
       }}
+      className="case-card"
     >
-      {/* Screenshot — always reserves space, only opacity changes to avoid layout shift */}
-      {p.image ? (
-        <div style={{
-          height: '150px',
-          overflow: 'hidden',
-          flexShrink: 0,
-          position: 'relative',
-        }}>
-          <img
-            src={p.image}
-            alt={p.name}
-            style={{
-              width: '100%',
-              height: '150px',
-              objectFit: 'cover',
-              objectPosition: 'top',
-              display: 'block',
-            }}
-          />
+      {/* Visual */}
+      <div>
+        {project.pendingAsset ? (
           <div style={{
-            position: 'absolute',
-            bottom: 0, left: 0, right: 0,
-            height: '60px',
-            background: 'linear-gradient(to bottom, transparent, var(--bg-card))',
-          }} />
-        </div>
-      ) : (
-        <div style={{
-          height: '150px',
-          flexShrink: 0,
-          position: 'relative',
-          overflow: 'hidden',
-          background: `
-            radial-gradient(circle at 80% 20%, ${tagColor}18 0%, transparent 55%),
-            radial-gradient(circle at 15% 90%, ${tagColor}10 0%, transparent 50%),
-            linear-gradient(135deg, var(--bg-card) 0%, rgba(7,7,9,0.95) 100%)
-          `,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'var(--font-mono)',
-          color: tagColor,
-        }}>
-          {/* grid lines */}
-          <div style={{
-            position: 'absolute', inset: 0,
-            backgroundImage: `linear-gradient(${tagColor}08 1px, transparent 1px), linear-gradient(90deg, ${tagColor}08 1px, transparent 1px)`,
-            backgroundSize: '24px 24px',
-            maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 80%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 80%)',
-          }} />
-          {/* glyph */}
-          <div style={{
-            position: 'relative',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem',
-            zIndex: 1,
+            aspectRatio: '16 / 10',
+            border: '1px dashed var(--border-hover)',
+            borderRadius: '6px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(255,255,255,0.015)',
           }}>
             <span style={{
-              fontSize: '2.4rem', lineHeight: 1, opacity: 0.75,
-              textShadow: `0 0 24px ${tagColor}80`,
+              fontFamily: 'var(--font-mono)', fontSize: '0.65rem',
+              letterSpacing: '0.12em', textTransform: 'uppercase',
+              color: 'var(--text-ghost)',
             }}>
-              ◎
-            </span>
-            <span style={{
-              fontSize: '0.58rem', letterSpacing: '0.22em', textTransform: 'uppercase',
-              color: 'var(--text-ghost)', opacity: 0.85,
-            }}>
-              {p.name}
+              {t.projects.pendingAsset}
             </span>
           </div>
+        ) : (
           <div style={{
-            position: 'absolute',
-            bottom: 0, left: 0, right: 0,
-            height: '50px',
-            background: 'linear-gradient(to bottom, transparent, var(--bg-card))',
-          }} />
-        </div>
-      )}
-
-      <div style={{ padding: '1.4rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', flex: 1 }}>
-        {/* Top accent */}
-        <div style={{
-          position: 'absolute', top: 0, left: 0, right: 0, height: '2px',
-          background: tagColor, opacity: hovered ? 0.9 : 0.35,
-          transition: 'opacity 0.25s',
-        }} />
-
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            <span style={{
-              fontFamily: 'var(--font-mono)', fontSize: '0.95rem', fontWeight: 500,
-              color: hovered ? tagColor : 'var(--text)', transition: 'color 0.2s',
-            }}>
-              {p.name}
-            </span>
-            <span style={{
-              display: 'inline-flex', alignItems: 'center',
-              padding: '0.1rem 0.5rem',
-              border: `1px solid ${tagColor}30`,
-              borderRadius: '2px',
-              fontSize: '0.57rem', letterSpacing: '0.08em', textTransform: 'uppercase',
-              color: tagColor, fontFamily: 'var(--font-mono)',
-              background: tagColor + '10', width: 'fit-content',
-            }}>
-              {p.tag}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-            {p.client && (
-              <span style={{
-                display: 'inline-flex', alignItems: 'center',
-                padding: '0.18rem 0.5rem', borderRadius: '20px',
-                fontSize: '0.57rem', letterSpacing: '0.06em', textTransform: 'uppercase',
-                color: 'var(--text-ghost)', background: 'rgba(255,255,255,0.04)',
-                border: '1px solid var(--border)',
-                fontFamily: 'var(--font-mono)',
-              }}
-              title="Client project — demo data, real deployment in production"
-              >
-                client
-              </span>
-            )}
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-              padding: '0.18rem 0.5rem', borderRadius: '20px',
-              fontSize: '0.57rem', letterSpacing: '0.06em',
-              color: statusStyle.text, background: statusStyle.bg,
-              fontFamily: 'var(--font-mono)',
-            }}>
-              <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: statusStyle.dot, flexShrink: 0 }} />
-              {p.status}
-            </span>
-            {p.url && (
-              <a
-                href={p.url} target="_blank" rel="noopener noreferrer"
-                onClick={() => posthog?.capture('view_project', { project: p.id })}
-                style={{
-                  color: hovered ? tagColor : 'var(--text-ghost)',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s, transform 0.2s',
-                  transform: hovered ? 'rotate(-45deg)' : 'none',
-                  display: 'flex', flexShrink: 0,
-                }}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
-                </svg>
-              </a>
-            )}
-          </div>
-        </div>
-
-        {p.metric && (
-          <p style={{
-            fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text)',
-            letterSpacing: '0.01em', lineHeight: 1.5,
+            aspectRatio: '16 / 10',
+            borderRadius: '6px',
+            overflow: 'hidden',
+            border: '1px solid var(--border)',
           }}>
-            {p.metric}
-          </p>
-        )}
-
-        {tr && (
-          <>
-            <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.83rem', color: 'var(--text)', lineHeight: 1.65, fontWeight: 300 }}>
-              <ScrambleText duration={650}>{tr.desc}</ScrambleText>
-            </p>
-            <p style={{
-              fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'var(--text-muted)',
-              lineHeight: 1.5, borderLeft: `2px solid ${tagColor}30`, paddingLeft: '0.6rem',
-            }}>
-              <ScrambleText duration={600}>{tr.detail}</ScrambleText>
-            </p>
-          </>
-        )}
-
-        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: 'auto', paddingTop: '0.25rem' }}>
-          {p.stack.map(s => (
-            <span key={s} style={{
-              fontSize: '0.58rem', padding: '0.12rem 0.45rem', borderRadius: '2px',
-              border: '1px solid var(--border)', color: 'var(--text-muted)',
-              fontFamily: 'var(--font-mono)', background: 'transparent',
-            }}>{s}</span>
-          ))}
-          <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: '0.58rem', color: 'var(--text-ghost)' }}>
-            {p.year}
-          </span>
-        </div>
-
-        {caseStudy && (
-          <button
-            onClick={() => { setCaseOpen(true); posthog?.capture('open_case_study', { project: p.id }) }}
-            style={{
-              marginTop: '0.4rem',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem',
-              padding: '0.5rem 0.75rem',
-              background: `${tagColor}10`,
-              border: `1px solid ${tagColor}40`,
-              borderRadius: '3px',
-              cursor: 'pointer',
-              color: tagColor,
-              fontFamily: 'var(--font-mono)', fontSize: '0.66rem',
-              letterSpacing: '0.08em', textTransform: 'uppercase',
-              transition: 'background .2s, border-color .2s, transform .15s',
-              width: '100%',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = `${tagColor}20`; e.currentTarget.style.borderColor = `${tagColor}80` }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = `${tagColor}10`; e.currentTarget.style.borderColor = `${tagColor}40` }}
-          >
-            <span>{lang === 'es' ? 'Ver case study' : 'View case study'}</span>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-            </svg>
-          </button>
+            <img
+              src={project.image}
+              alt={project.name}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }}
+            />
+          </div>
         )}
       </div>
 
-      {caseStudy && (
-        <CaseStudyModal
-          open={caseOpen}
-          onClose={() => setCaseOpen(false)}
-          caseStudy={caseStudy}
-          projectName={p.name}
-          tagColor={tagColor}
-          lang={lang}
-        />
-      )}
-    </motion.div>
+      {/* Content */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <h3 style={{
+            fontFamily: 'var(--font-mono)', fontSize: '1.05rem', fontWeight: 500,
+            color: 'var(--text)',
+          }}>
+            {project.name}
+          </h3>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+            padding: '0.18rem 0.5rem', borderRadius: '20px',
+            fontSize: '0.6rem', letterSpacing: '0.06em',
+            color: statusStyle.text, background: statusStyle.bg,
+            fontFamily: 'var(--font-mono)',
+          }}>
+            <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: statusStyle.dot }} />
+            {project.status}
+          </span>
+          {project.client && (
+            <span style={{
+              fontFamily: 'var(--font-mono)', fontSize: '0.6rem',
+              color: 'var(--text-ghost)',
+            }}>
+              {project.client}
+            </span>
+          )}
+          {project.url && (
+            <a
+              href={project.url} target="_blank" rel="noopener noreferrer"
+              onClick={() => posthog?.capture('view_project', { project: project.id })}
+              style={{ marginLeft: 'auto', color: 'var(--text-ghost)', display: 'flex' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
+              </svg>
+            </a>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div>
+            <span style={{
+              fontFamily: 'var(--font-mono)', fontSize: '0.6rem', letterSpacing: '0.14em',
+              textTransform: 'uppercase', color: 'var(--accent)',
+            }}>{t.projects.problem}</span>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6, fontWeight: 300, marginTop: '0.3rem' }}>
+              {copy.problem}
+            </p>
+          </div>
+          <div>
+            <span style={{
+              fontFamily: 'var(--font-mono)', fontSize: '0.6rem', letterSpacing: '0.14em',
+              textTransform: 'uppercase', color: 'var(--accent)',
+            }}>{t.projects.decision}</span>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6, fontWeight: 300, marginTop: '0.3rem' }}>
+              {copy.decision}
+            </p>
+          </div>
+          <div>
+            <span style={{
+              fontFamily: 'var(--font-mono)', fontSize: '0.6rem', letterSpacing: '0.14em',
+              textTransform: 'uppercase', color: 'var(--accent)',
+            }}>{t.projects.result}</span>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.85rem', color: 'var(--text)', lineHeight: 1.6, fontWeight: 300, marginTop: '0.3rem' }}>
+              {copy.result}
+            </p>
+          </div>
+        </div>
+
+        <p style={{
+          fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text)',
+          padding: '0.4rem 0.7rem', border: '1px solid var(--border)', borderRadius: '3px',
+          width: 'fit-content',
+        }}>
+          {copy.metric}
+        </p>
+
+        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          {project.stack.map(s => (
+            <span key={s} style={{
+              fontSize: '0.58rem', padding: '0.12rem 0.45rem', borderRadius: '2px',
+              border: '1px solid var(--border)', color: 'var(--text-muted)',
+              fontFamily: 'var(--font-mono)',
+            }}>{s}</span>
+          ))}
+        </div>
+      </div>
+
+      <style jsx>{`
+        @media (max-width: 700px) {
+          :global(.case-card) {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
+    </motion.article>
   )
 }
 
@@ -378,105 +172,76 @@ export default function Projects() {
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
   const { t } = useLang()
-  const [activeTag, setActiveTag] = useState<Tag | null>(null)
-
-  const filtered = activeTag ? projects.filter(p => p.tag === activeTag) : projects
 
   return (
     <section id="projects" style={{
-      padding: 'clamp(4rem,8vw,7rem) clamp(1.5rem,6vw,5rem)',
+      padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,6vw,5rem)',
       borderTop: '1px solid var(--border)',
     }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        {/* Header */}
+      <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
         <motion.div
           ref={ref}
           initial={{ opacity: 0, y: 20 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.5 }}
-          style={{ marginBottom: '2rem' }}
+          style={{ marginBottom: '1.5rem' }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
-            <span style={{
-              fontFamily: 'var(--font-mono)', fontSize: '0.65rem',
-              letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--accent)',
-            }}>
-              <ScrambleText>{t.projects.sectionLabel}</ScrambleText>
-            </span>
-            <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.62rem', color: 'var(--text-ghost)' }}>
-              {filtered.length} <ScrambleText>{t.projects.countSuffix}</ScrambleText>
-            </span>
-          </div>
-          <h2 style={{
-            fontFamily: 'var(--font-head)', fontSize: 'clamp(2rem, 4vw, 3rem)',
-            fontWeight: 500, color: 'var(--text)', lineHeight: 1.1, letterSpacing: '-0.02em',
+          <span style={{
+            display: 'block',
+            fontFamily: 'var(--font-mono)', fontSize: '0.65rem',
+            letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--accent)',
+            marginBottom: '0.5rem',
           }}>
-            <ScrambleText>{t.projects.sectionTitle}</ScrambleText>
+            {t.projects.sectionLabel}
+          </span>
+          <h2 style={{
+            fontFamily: 'var(--font-head)', fontSize: 'clamp(1.6rem, 3.4vw, 2.4rem)',
+            fontWeight: 500, color: 'var(--text)', lineHeight: 1.15, letterSpacing: '-0.02em',
+          }}>
+            {t.projects.sectionTitle}
           </h2>
         </motion.div>
 
-        {/* Filters */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="projects-filters"
-          style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2rem' }}
-        >
-          {/* All */}
-          <button
-            onClick={() => setActiveTag(null)}
-            style={{
-              padding: '0.3rem 0.85rem',
-              borderRadius: '3px',
-              border: `1px solid ${activeTag === null ? 'var(--accent)' : 'var(--border)'}`,
-              background: activeTag === null ? 'rgba(0,217,255,0.1)' : 'transparent',
-              color: activeTag === null ? 'var(--accent)' : 'var(--text-muted)',
-              fontFamily: 'var(--font-mono)', fontSize: '0.65rem',
-              letterSpacing: '0.06em', textTransform: 'uppercase',
-              cursor: 'pointer', transition: 'all 0.2s',
-            }}
-          >
-            <ScrambleText>{t.projects.filterAll}</ScrambleText>
-          </button>
+        <div>
+          {caseStudies.map((p, i) => (
+            <CaseCard key={p.id} id={p.id} index={i} inView={inView} />
+          ))}
+        </div>
 
-          {ALL_TAGS.map(tag => {
-            const color = TAG_COLORS[tag]
-            const active = activeTag === tag
-            return (
-              <button
-                key={tag}
-                onClick={() => setActiveTag(active ? null : tag)}
-                style={{
-                  padding: '0.3rem 0.85rem',
-                  borderRadius: '3px',
-                  border: `1px solid ${active ? color + '80' : 'var(--border)'}`,
-                  background: active ? color + '15' : 'transparent',
-                  color: active ? color : 'var(--text-muted)',
-                  fontFamily: 'var(--font-mono)', fontSize: '0.65rem',
-                  letterSpacing: '0.06em', textTransform: 'uppercase',
-                  cursor: 'pointer', transition: 'all 0.2s',
-                }}
-              >
-                {tag}
-              </button>
-            )
-          })}
-        </motion.div>
-
-        {/* Grid */}
-        <motion.div layout style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
-          gap: '1rem',
-        }}>
-          <AnimatePresence mode="popLayout">
-            {filtered.map((p, i) => (
-              <ProjectCard key={p.id} p={p} index={i} inView={inView} />
+        {/* More work — one line each, on purpose. These are real and live,
+            just not the three cases the front page argues from. */}
+        <div style={{ marginTop: 'clamp(2rem, 4vw, 3rem)' }}>
+          <span style={{
+            display: 'block',
+            fontFamily: 'var(--font-mono)', fontSize: '0.62rem',
+            letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-ghost)',
+            marginBottom: '0.85rem',
+          }}>
+            {t.projects.moreWorkLabel}
+          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            {moreWork.map(item => (
+              <div key={item.id} style={{
+                display: 'flex', gap: '0.6rem', alignItems: 'baseline', flexWrap: 'wrap',
+                fontFamily: 'var(--font-body)', fontSize: '0.82rem',
+              }}>
+                {item.url ? (
+                  <a
+                    href={item.url} target="_blank" rel="noopener noreferrer"
+                    style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', textDecoration: 'none', borderBottom: '1px solid var(--border-hover)' }}
+                  >
+                    {item.name}
+                  </a>
+                ) : (
+                  <span style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>{item.name}</span>
+                )}
+                <span style={{ color: 'var(--text-muted)', fontWeight: 300 }}>
+                  {t.projects.moreWorkItems[item.id as keyof typeof t.projects.moreWorkItems]}
+                </span>
+              </div>
             ))}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+        </div>
       </div>
     </section>
   )

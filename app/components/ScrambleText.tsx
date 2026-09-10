@@ -1,8 +1,9 @@
-'use client'
-import { useEffect, useRef, useState, CSSProperties } from 'react'
+import { CSSProperties } from 'react'
 
-const SCRAMBLE_CHARS = '!<>-_\\/[]{}—=+*^?#§$%&░▒▓'
-
+// Static on purpose. This used to scramble every string into random glyphs
+// and resolve it on mount/update — a "hacker terminal" tic that ran on every
+// paragraph, tagline and label site-wide. Kept as a pass-through component
+// (same props, same call sites) so nothing else has to change.
 type Props = {
   children: string
   duration?: number
@@ -10,40 +11,6 @@ type Props = {
   style?: CSSProperties
 }
 
-export default function ScrambleText({ children: text, duration = 480, className, style }: Props) {
-  const [display, setDisplay] = useState(text)
-  const isFirstRender = useRef(true)
-
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      setDisplay(text)
-      return
-    }
-
-    const totalFrames = Math.max(text.length, 8)
-    const frameDuration = Math.max(16, duration / totalFrames)
-    let frame = 0
-
-    const id = setInterval(() => {
-      frame++
-      const settled = Math.floor((frame / totalFrames) * text.length)
-      let next = ''
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i]
-        if (i < settled) next += ch
-        else if (ch === ' ' || ch === '\n' || ch === '\t' || ch === '·') next += ch
-        else next += SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]
-      }
-      setDisplay(next)
-      if (frame >= totalFrames) {
-        clearInterval(id)
-        setDisplay(text)
-      }
-    }, frameDuration)
-
-    return () => clearInterval(id)
-  }, [text, duration])
-
-  return <span className={className} style={style}>{display}</span>
+export default function ScrambleText({ children: text, className, style }: Props) {
+  return <span className={className} style={style}>{text}</span>
 }

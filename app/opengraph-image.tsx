@@ -47,28 +47,14 @@ export default async function Image() {
           {/* Name */}
           <div
             style={{
-              fontSize: 128,
+              fontSize: 88,
               fontWeight: 800,
               color: '#f0f0f4',
-              lineHeight: 0.88,
-              letterSpacing: '-4px',
-              textTransform: 'uppercase',
+              lineHeight: 1.05,
+              letterSpacing: '-2px',
             }}
           >
-            ALEXIS
-          </div>
-          <div
-            style={{
-              fontSize: 128,
-              fontWeight: 800,
-              color: 'transparent',
-              lineHeight: 0.88,
-              letterSpacing: '-4px',
-              textTransform: 'uppercase',
-              WebkitTextStroke: '2px #3f3f46',
-            }}
-          >
-            AGUIRRE
+            Alexis Aguirre
           </div>
 
           {/* Divider line */}
@@ -82,37 +68,33 @@ export default async function Image() {
             }}
           />
 
-          {/* Role + location */}
+          {/* Thesis */}
           <div
             style={{
-              fontSize: 26,
-              color: '#71717a',
-              fontFamily: 'monospace',
-              letterSpacing: '0.05em',
+              fontSize: 34,
+              color: '#f0f0f4',
+              fontWeight: 500,
+              maxWidth: '820px',
+              lineHeight: 1.3,
             }}
           >
-            Frontend Engineer / AI Builder · Córdoba, Argentina · Remote
+            A prompt is a request, a check is a guarantee.
           </div>
 
-          {/* Stats — pushed to bottom */}
-          <div style={{ display: 'flex', gap: '56px', marginTop: 'auto' }}>
-            {[
-              ['5+', 'years shipping'],
-              ['6', 'AI projects in prod'],
-              ['3', 'autonomous agents'],
-            ].map(([value, label]) => (
-              <div key={value} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ fontSize: 40, color: '#00d9ff', fontFamily: 'monospace', fontWeight: 600 }}>
-                  {value}
-                </span>
-                <span style={{ fontSize: 15, color: '#52525b', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  {label}
-                </span>
-              </div>
-            ))}
+          {/* Role + location — pushed to bottom */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 'auto' }}>
+            <div
+              style={{
+                fontSize: 22,
+                color: '#71717a',
+                fontFamily: 'monospace',
+                letterSpacing: '0.05em',
+              }}
+            >
+              Full-stack developer, AI agents · Córdoba, Argentina · Remote
+            </div>
 
-            {/* Domain tag — right side */}
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'flex-end' }}>
+            <div style={{ marginLeft: 'auto', display: 'flex' }}>
               <span
                 style={{
                   fontSize: 14,

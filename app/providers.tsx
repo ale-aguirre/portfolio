@@ -4,7 +4,6 @@ import posthog from 'posthog-js';
 import { PostHogProvider } from 'posthog-js/react';
 import { ReactNode, useEffect } from 'react';
 import { LangProvider } from './context/LangContext';
-import Lenis from 'lenis';
 
 /**
  * init runs inside an effect, not at module scope.
@@ -46,40 +45,12 @@ function PostHogInit() {
   return null;
 }
 
-function LenisProvider({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    });
-
-    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
-
-    let rafId: number;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      delete (window as unknown as { __lenis?: Lenis }).__lenis;
-    };
-  }, []);
-
-  return <>{children}</>;
-}
-
 export function CSPostHogProvider({ children }: { children: ReactNode }) {
   return (
     <LangProvider>
       <PostHogProvider client={posthog}>
-        <LenisProvider>
-          <PostHogInit />
-          {children}
-        </LenisProvider>
+        <PostHogInit />
+        {children}
       </PostHogProvider>
     </LangProvider>
   );

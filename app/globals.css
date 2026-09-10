@@ -78,10 +78,6 @@ main, nav, section, footer { position: relative; z-index: 1; }
   0%, 100% { opacity: 1; box-shadow: 0 0 6px currentColor; }
   50%       { opacity: 0.4; box-shadow: 0 0 2px currentColor; }
 }
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
 @keyframes glow-pulse {
   0%, 100% { box-shadow: 0 0 20px var(--accent-20); }
   50%       { box-shadow: 0 0 40px var(--accent-40); }
@@ -96,130 +92,23 @@ main, nav, section, footer { position: relative; z-index: 1; }
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
-
-  /* The marquee keeps running. Restated here rather than excluded above with
-     :not(), because the CSS minifier collapses `*:not([data-marquee])` back
-     to `*`. An attribute selector outranks `*`, so this wins on specificity. */
-  [data-marquee] {
-    animation-duration: 160s !important;
-    animation-iteration-count: infinite !important;
-  }
 }
 
-/* ── Hero layout ── */
-.hero-main-grid {
-  flex: 1;
-  display: grid;
-  /* minmax(0, 1fr), not 1fr: a grid item defaults to min-width:auto, so the
-     display-size <h1> sets a floor for the first column and pushes the second
-     one past the right edge. The 0 minimum lets the name column shrink. */
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(2rem, 4vw, 5rem);
-  padding: clamp(6rem,12vw,9rem) clamp(3rem,8vw,6rem) 0 clamp(3rem,8vw,6rem);
-  position: relative;
-  z-index: 2;
-  max-width: 1400px;
-  margin: 0 auto;
-  width: 100%;
+/* ── Hero layout ──
+   The name used to be a full-viewport display face duplicated twice
+   (a solid pass and a giant outline pass beneath it). At the widths in
+   between the mobile and the >1200px breakpoints, the outline copy had no
+   width-based shrink and overflowed past the section's overflow:hidden,
+   clipping the last letter of "AGUIRRE". The name is a normal single-line
+   heading now, sized in a safe clamp range with wrapping allowed, so there
+   is no width this can silently clip at. */
+.hero-name {
+  word-break: normal;
 }
 
-.hero-right-col {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(2rem, 4vw, 3.5rem);
-  align-items: flex-start;
-  min-width: clamp(180px, 20vw, 260px);
-}
-
-.hero-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  width: 100%;
-}
-
-.hero-ctas-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
-}
-
-/* ── Hero, laptop and small desktop ──
-   Between 769px and 1200px the two columns stopped fitting side by side: the
-   stats and CTAs were clipped by the section's overflow:hidden, so "AUTONOMOUS
-   AGENTS" and "VIEW WORK" were cut mid-word. Stack them instead. */
-@media (min-width: 769px) and (max-width: 1200px) {
-  .hero-main-grid {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 2.5rem;
-    padding-top: clamp(5rem, 9vw, 7rem);
-  }
-
-  .hero-right-col {
-    width: 100%;
-    max-width: 30rem;
-    min-width: 0;
-  }
-
-  .hero-display-name {
-    font-size: clamp(4.5rem, 13vw, 11rem) !important;
-  }
-
-  /* Once the columns stack, the rotated label sits on top of the tagline.
-     It is decorative and already hidden below 769px. */
-  .hero-rotated { display: none; }
-}
-
-/* ── Hero mobile ── */
-@media (max-width: 768px) {
-  .hero-section {
-    min-height: auto !important;
-    padding-bottom: 3rem;
-  }
-
-  .hero-main-grid {
-    grid-template-columns: 1fr;
-    padding: 4.5rem 1.25rem 0 1.25rem;
-    gap: 2rem;
-    align-items: start;
-  }
-
-  .hero-display-name {
-    font-size: clamp(3.5rem, 13vw, 14rem) !important;
-  }
-
-  .hero-rotated { display: none; }
-
-  .hero-right-col {
-    min-width: unset;
-    width: 100%;
-    gap: 1.5rem;
-    align-items: stretch;
-  }
-
-  /* Stats: keep vertical (same as desktop), compact padding */
-  .hero-stat-item {
-    padding: 0.45rem 0 !important;
-  }
-
-  /* CTAs: side by side */
-  .hero-ctas-list {
-    flex-direction: row;
-    gap: 0.5rem;
-  }
-
-  .hero-ctas-list a {
-    flex: 1;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 400px) {
-  .hero-display-name {
-    font-size: clamp(3rem, 12vw, 14rem) !important;
+@media (max-width: 480px) {
+  .hero-name {
+    font-size: clamp(1.9rem, 9vw, 2.6rem) !important;
   }
 }
 
